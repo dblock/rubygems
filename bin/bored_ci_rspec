@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Serves spec files from a bored-ci queue: loads RSpec like bin/rspec does, then runs the batches the queue hands out.
+# It is a file, because the harness re-executes `$0`, which `ruby -e` has no file for.
+
+require_relative "../spec/support/switch_rubygems"
+require_relative "../spec/support/rubygems_ext"
+
+Spec::Rubygems.send(:gem_activate, "rspec-core")
+load File.join(ENV.fetch("BORED_CI_ADAPTERS"), "rspec.rb")

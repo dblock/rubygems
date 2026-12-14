@@ -615,8 +615,11 @@ module Spec
       # need to hack, so we can require rack for testing
       old_gem_home = ENV["GEM_HOME"]
       ENV["GEM_HOME"] = Spec::Path.scoped_base_system_gem_path.to_s
+      # A process that runs many spec files has read the gem paths before, and keeps them until they are cleared.
+      Gem.clear_paths
       require "rack/test"
       ENV["GEM_HOME"] = old_gem_home
+      Gem.clear_paths
     end
 
     def exit_status_for_signal(signal_number)

@@ -1,6 +1,8 @@
 name: bundler
 
 on:
+  workflow_dispatch:
+
   pull_request:
 
   push:
@@ -20,7 +22,7 @@ defaults:
 
 jobs:
   bundler:
-    name: Bundler on ${{ matrix.os.name }} (${{ matrix.ruby.name }})
+    name: Bundler on ${{ matrix.os.name }} (${{ matrix.ruby.name }})${{ matrix.queue && format(' {0}/{1}', matrix.worker, matrix.workers) || '' }}
     runs-on: ${{ matrix.os.value }}
     strategy:
       fail-fast: false
@@ -35,10 +37,29 @@ jobs:
           - { name: ruby-4.0, value: 4.0.5 }
 
         include:
+          # The macOS (arm) builds run all the specs in one job each. The number of macOS jobs
+          # that run at once is limited, and a queue whose worker waits for a macOS runner
+          # keeps its tunnel open until the 60 minutes of the free tunnel are over.
           - { os: { name: macOS, value: macos-26 }, ruby: { name: ruby-3.2, value: 3.2.11 }, timeout: 90 }
           - { os: { name: macOS, value: macos-26 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 90 }
           - { os: { name: macOS, value: macos-26 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 90 }
           - { os: { name: macOS, value: macos-26 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 90 }
+
+          # The Windows builds take their spec files from queues (https://github.com/dblock/bored-ci) instead of the shards.
+          # `workers` is the number of jobs of a build, and `worker` the number of this one.
+          # Ruby 3.2 is about 20 minutes slower than 3.3/3.4, so it will be excluded from testing.
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 60, queue: windows-ruby-3.3, workers: 4, worker: 1 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 60, queue: windows-ruby-3.3, workers: 4, worker: 2 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 60, queue: windows-ruby-3.3, workers: 4, worker: 3 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 60, queue: windows-ruby-3.3, workers: 4, worker: 4 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 60, queue: windows-ruby-3.4, workers: 4, worker: 1 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 60, queue: windows-ruby-3.4, workers: 4, worker: 2 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 60, queue: windows-ruby-3.4, workers: 4, worker: 3 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 60, queue: windows-ruby-3.4, workers: 4, worker: 4 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 60, queue: windows-ruby-4.0, workers: 4, worker: 1 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 60, queue: windows-ruby-4.0, workers: 4, worker: 2 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 60, queue: windows-ruby-4.0, workers: 4, worker: 3 }
+          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 60, queue: windows-ruby-4.0, workers: 4, worker: 4 }
 
           # Regression coverage for the Intel architecture with the latest Ruby only.
           # Split across runners using the test shards to keep each run reasonable.
@@ -46,20 +67,6 @@ jobs:
           - { os: { name: macOS-intel, value: macos-15-intel }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 90, shard: b }
           - { os: { name: macOS-intel, value: macos-15-intel }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 90, shard: c }
           - { os: { name: macOS-intel, value: macos-15-intel }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 90, shard: d }
-
-          # Ruby 3.2 is about 20 minutes slower than 3.3/3.4, so it will be excluded from testing.
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 150, shard: a }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 150, shard: b }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 150, shard: c }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.3, value: 3.3.11 }, timeout: 150, shard: d }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 150, shard: a }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 150, shard: b }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 150, shard: c }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-3.4, value: 3.4.9 }, timeout: 150, shard: d }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 150, shard: a }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 150, shard: b }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 150, shard: c }
-          - { os: { name: Windows, value: windows-2025 }, ruby: { name: ruby-4.0, value: 4.0.5 }, timeout: 150, shard: d }
 
           - { os: { name: Ubuntu, value: ubuntu-24.04 }, ruby: { name: jruby, value: jruby-10.1.2.0 } }
           - { os: { name: macOS, value: macos-26 }, ruby: { name: jruby, value: jruby-10.1.2.0 } }
@@ -140,11 +147,23 @@ jobs:
       - name: Run Test (CRuby)
         run: |
           bin/parallel_rspec
-        if: matrix.ruby.name != 'jruby' && matrix.ruby.name != 'truffleruby' && matrix.os.name != 'Windows' && matrix.os.name != 'macOS-intel'
-      - name: Run Test (CRuby on Windows - Shard ${{ matrix.shard }})
+        if: matrix.ruby.name != 'jruby' && matrix.ruby.name != 'truffleruby' && matrix.os.name != 'Windows' && matrix.os.name != 'macOS-intel' && !matrix.queue
+      - name: Prepare specs for the queue
         run: |
-          bin/parallel_rspec --tag shard_${{ matrix.shard }}
-        if: matrix.ruby.name != 'jruby' && matrix.ruby.name != 'truffleruby' && matrix.os.name == 'Windows'
+          bin/rake spec:deps
+        if: matrix.queue
+      # Each process loads RSpec once, as bin/rspec does (see bin/bored_ci_rspec), and runs the spec files it takes from the queue.
+      # RSPEC_FORMATTER_OUTPUT_ID tells the specs that the dependencies are installed.
+      - name: Run Test (queue)
+        uses: dblock/bored-ci/worker@30076fa1a7325b656c387360f27fc18bd5057813 # v0.7.0
+        if: matrix.queue
+        env:
+          RSPEC_FORMATTER_OUTPUT_ID: bored-ci
+        with:
+          queue: ${{ matrix.queue }}
+          workers: ${{ matrix.workers }}
+          processes: auto
+          serve: ruby bin/bored_ci_rspec
       - name: Run Test (CRuby on macOS Intel - Shard ${{ matrix.shard }})
         run: |
           bin/parallel_rspec --tag shard_${{ matrix.shard }}
@@ -168,6 +187,31 @@ jobs:
 
     timeout-minutes: ${{ matrix.timeout || 60 }}
 
+    permissions:
+      contents: read
+      id-token: write
+
+  # This job holds the queues: it lists the spec files and waits for the workers above.
+  # The free tunnel closes after 60 minutes, so the wait ends sooner (timeout is in seconds).
+  queues:
+    name: Bundler queues
+    runs-on: ubuntu-24.04
+    timeout-minutes: 58
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dblock/bored-ci/coordinator@30076fa1a7325b656c387360f27fc18bd5057813 # v0.7.0
+        with:
+          list: rspec:files
+          queues: 3
+          timeout: 3300
+          # A spec that fails because of the specs that ran before it in its process (doctor, ssl) runs again.
+          retries: 1
+
   all-pass:
     name: All bundler jobs pass
 
@@ -175,6 +219,7 @@ jobs:
 
     needs:
       - bundler
+      - queues
 
     runs-on: ubuntu-latest
 
